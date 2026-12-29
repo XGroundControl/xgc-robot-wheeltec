@@ -1,0 +1,17 @@
+WheelTec ROS packages
+
+The chassis and service packages carry the WheelBoard BSD 2-Clause
+license in LICENSE. Existing grants are unchanged.
+
+The separate optional LeiShen packages in onboard/ros1/sensors/src/lidar
+are distributed under GNU GPL v3. See LICENSES/GPL-3.0.txt. Individual
+notices, including the GPL v3 or later options in input.h and
+lslidar_driver.h, remain applicable. The serial driver and launch files
+are modified for the WheelTec interface. The 2026-12-29 update limits
+serial permissions and selects only the matching adapter in the installer. The exact list of source files
+and the build instructions are in .xgc2/packaging. Each lidar package
+contains the complete corresponding source and instructions.
+
+The independent test/hold-inputs.sh SDK downloader is covered by
+LICENSES/LicenseRef-XGC-NonCommercial-1.0.txt. It is not linked into
+the chassis or lidar. This notice does not limit any other grant.

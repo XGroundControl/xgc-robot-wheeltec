@@ -1,0 +1,134 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_version:
+        description: Expected .xgc2/product.yml version
+        required: true
+        type: string
+      expected_source_sha:
+        description: Expected source commit SHA
+        required: true
+        type: string
+      prepare_action:
+        description: Release-train action
+        required: false
+        default: release
+        type: choice
+        options:
+        - release
+        - compatibility-verify
+      apt_overlay_url:
+        description: Optional canonical public APT origin
+        required: false
+        default: ""
+        type: string
+      dependency_set_digest:
+        description: SHA256 of the resolved release-train dependency set
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  EXPECTED_VERSION: ${{ inputs.expected_version }}
+  EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+  XGC2_PREPARE_ACTION: ${{ inputs.prepare_action }}
+  XGC2_APT_OVERLAY_URL: ${{ inputs.apt_overlay_url }}
+  XGC2_DEPENDENCY_SET_DIGEST: ${{ inputs.dependency_set_digest }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate release inputs
+        run: |
+          set -euo pipefail
+          case "$XGC2_PREPARE_ACTION" in release|compatibility-verify) ;; *) exit 1 ;; esac
+          test "$EXPECTED_VERSION" = "$(awk '/^version:/ {print $2; exit}' .xgc2/product.yml)"
+          test "$EXPECTED_SOURCE_SHA" = "$(git rev-parse HEAD)"
+          [[ -z "$XGC2_DEPENDENCY_SET_DIGEST" || "$XGC2_DEPENDENCY_SET_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          case "$XGC2_APT_OVERLAY_URL" in
+            "") ;;
+            https://apt.xgroundcontrol.com|https://apt.xgroundcontrol.com/) test -n "$XGC2_DEPENDENCY_SET_DIGEST" ;;
+            *) exit 1 ;;
+          esac
+      - name: Check source and package transitions
+        run: |
+          docker run --rm --network none -v "$GITHUB_WORKSPACE:/source:ro" -w /source \
+            ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-dev:1.0.0@sha256:d41236a6f40b6da579558d0d28ff6065eb1b796b043b29d1baafc3f1f6ab4208 \
+            .xgc2/scripts/check_package_compliance.sh
+      - name: Check serial permissions on a private pseudo-terminal
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --cap-add CHOWN --cap-add SETUID --cap-add SETGID \
+            --security-opt no-new-privileges -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$GITHUB_WORKSPACE:/source:ro" -w /source \
+            ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-dev:1.0.0@sha256:d41236a6f40b6da579558d0d28ff6065eb1b796b043b29d1baafc3f1f6ab4208 \
+            python3 test/serial_permissions.py
+
+  build:
+    needs: check
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: amd64-bionic-melodic
+            distribution: bionic
+            arch: amd64
+            runner: ubuntu-24.04
+            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-bionic-full-melodic:1.0.1@sha256:837390ae5df7c98c7bbead516da9c88e9974bad72a8fc672237346bb0444c9cf
+          - name: arm64-bionic-melodic
+            distribution: bionic
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-bionic-full-melodic:1.0.1@sha256:837390ae5df7c98c7bbead516da9c88e9974bad72a8fc672237346bb0444c9cf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and verify native packages
+        env:
+          DOCKER_IMAGE: ${{ matrix.image }}
+        run: |
+          .xgc2/scripts/build_debs_in_docker.sh \
+            --work-dir "$RUNNER_TEMP/build" \
+            --output-dir "$GITHUB_WORKSPACE/debs"
+      - name: Create build manifest
+        run: |
+          set -euo pipefail
+          mkdir -p .ci/build-manifests
+          version="$(awk '/^version:/ {print $2; exit}' .xgc2/product.yml)"
+          python3 .xgc2/scripts/xgc2_artifact_manifest.py build \
+            --deb-dir debs \
+            --output-dir .ci/build-manifests \
+            --product xgc-wheeltec-onboard-ros1 \
+            --product-version "$version" \
+            --distribution "${{ matrix.distribution }}" \
+            --architecture "${{ matrix.arch }}" \
+            --source-sha "$GITHUB_SHA" \
+            --ci-run-id "$GITHUB_RUN_ID" \
+            --ci-workflow "$GITHUB_WORKFLOW" \
+            --ci-workflow-ref "$GITHUB_WORKFLOW_REF"
+      - name: Upload Debian packages
+        if: ${{ inputs.prepare_action == 'release' || inputs.prepare_action == 'compatibility-verify' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: xgc-wheeltec-onboard-ros1-release-debs-${{ matrix.arch }}
+          path: |
+            debs/*.deb
+            .ci/build-manifests/*.json
+          retention-days: 14
+          include-hidden-files: true
+          if-no-files-found: error

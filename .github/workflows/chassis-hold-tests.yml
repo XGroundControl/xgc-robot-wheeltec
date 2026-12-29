@@ -1,0 +1,38 @@
+name: Chassis Hold regression
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  driver-udp:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        variant: [plain, sanitized]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch the reviewed Focal SDKs
+        run: bash test/hold-inputs.sh fetch "$RUNNER_TEMP/hold-sdk"
+      - name: Exercise the reviewed SDKs without network or devices
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          mkdir -m 0700 -- "$RUNNER_TEMP/hold-work"
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            -e VARIANT -e HOLD_BUNDLE_SHA256 -e HOME=/tmp -e CC=clang-10 -e CXX=clang++-10 -e CCACHE_DIR=/scratch/ccache \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -v "$RUNNER_TEMP/hold-sdk:/sdk-debs:ro" \
+            -v "$RUNNER_TEMP/hold-work:/scratch" \
+            ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-full-noetic:1.0.8@sha256:fce2d76fddf4f6439bf0a188249b731650febdc163befc360bed186b269d252a \
+            bash /repo/test/run_hold_checks.sh
