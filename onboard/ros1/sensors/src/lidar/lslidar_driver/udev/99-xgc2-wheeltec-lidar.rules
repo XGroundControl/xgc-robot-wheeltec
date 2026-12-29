@@ -1,0 +1,2 @@
+# Modified by XGroundControl, 2026-12-29. Restrict the serial lidar to its owner and dialout group.
+ACTION=="add|change", SUBSYSTEM=="tty", KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60",ATTRS{serial}=="0001", MODE="0660", GROUP="dialout", SYMLINK+="wheeltec_lidar"

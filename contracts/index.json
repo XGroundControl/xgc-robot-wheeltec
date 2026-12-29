@@ -1,0 +1,54 @@
+{
+  "schema": "xgc.interfaces.v1",
+  "owner": "xgc-wheeltec-onboard-ros1",
+  "provides": [],
+  "consumes": [
+    {
+      "id": "chassis.headers",
+      "major": 1,
+      "owner": "xgc-chassis-hold",
+      "minimum": "libxgc-chassis-hold-dev",
+      "phases": [
+        "build"
+      ],
+      "surface": "headers",
+      "install": "none",
+      "release": "verify",
+      "callsite": "onboard/ros1/chassis/src/turn_on_wheeltec_robot/include/wheeltec_robot.h",
+      "test": ".xgc2/scripts/check_installed_packages.sh",
+      "producer_output": "libxgc-chassis-hold-dev",
+      "ci_input": true,
+      "requires": true
+    },
+    {
+      "id": "chassis.shared",
+      "major": 1,
+      "owner": "xgc-chassis-hold",
+      "minimum": "libxgc-chassis-hold2",
+      "phases": [
+        "runtime"
+      ],
+      "surface": "abi",
+      "install": "required",
+      "release": "verify",
+      "callsite": "onboard/ros1/chassis/src/turn_on_wheeltec_robot/include/wheeltec_robot.h",
+      "test": ".xgc2/scripts/check_installed_packages.sh"
+    },
+    {
+      "id": "ros1.swarm-bridge.melodic",
+      "major": 1,
+      "owner": "xgc-swarm-ros-bridge",
+      "minimum": "ros-melodic-swarm-ros-bridge",
+      "phases": [
+        "runtime",
+        "launch"
+      ],
+      "surface": "process",
+      "install": "required",
+      "release": "verify",
+      "callsite": "onboard/ros1/autostart/src/wheeltec_onboard_autostart/launch/swarm.launch",
+      "test": ".xgc2/scripts/check_installed_packages.sh",
+      "runtime_proof": "onboard/ros1/autostart/src/wheeltec_onboard/package.xml"
+    }
+  ]
+}

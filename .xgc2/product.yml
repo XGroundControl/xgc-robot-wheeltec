@@ -1,0 +1,86 @@
+schema: xgc2.product.v1
+id: xgc-wheeltec-onboard-ros1
+name: Wheeltec Onboard ROS1
+version: 0.2.0-5
+kind: ros1-apt
+summary: WheelTec serial chassis and startup services for ROS Melodic.
+  The LeiShen serial lidar driver is optional.
+groups:
+- robotics
+- wheeltec
+- onboard
+ros:
+  distro: melodic
+  workspace: onboard/ros1
+  packages:
+  - turn_on_wheeltec_robot
+  - wheeltec_onboard_autostart
+  - wheeltec_onboard
+  - lslidar_msgs
+  - lslidar_driver
+  - lslidar
+apt:
+  distribution: bionic
+  install:
+  - ros-melodic-xgc-wheeltec-onboard
+  packages:
+  - ros-melodic-xgc-wheeltec-driver
+  - ros-melodic-xgc-wheeltec-onboard-autostart
+  - ros-melodic-xgc-wheeltec-onboard
+  - ros-melodic-xgc-wheeltec-lslidar-msgs
+  - ros-melodic-xgc-wheeltec-lslidar-driver
+  - ros-melodic-xgc-wheeltec-lslidar
+  depends:
+  - libxgc-chassis-hold2 (>= 0.2.0)
+  - ros-melodic-geometry-msgs
+  - ros-melodic-nav-msgs
+  - ros-melodic-roscpp
+  - ros-melodic-roslaunch
+  - ros-melodic-rosbash
+  - ros-melodic-sensor-msgs
+  - ros-melodic-serial
+  - ros-melodic-std-msgs
+  - ros-melodic-swarm-ros-bridge (>= 1.1.0-12)
+  - ros-melodic-tf
+usage:
+  install: |
+    sudo apt update
+    sudo apt install ros-melodic-xgc-wheeltec-onboard
+  smoke_test: |
+    rospack find turn_on_wheeltec_robot
+    roslaunch --files turn_on_wheeltec_robot wheeltec_robot.launch robot_id:=launch-validation
+    rospack find wheeltec_onboard_autostart
+    roslaunch --files wheeltec_onboard_autostart chassis.launch robot_id:=launch-validation
+  notes: |
+    Services are installed disabled. Configure the robot identity and network
+    before enabling the ROS master, chassis and bridge. Install the optional
+    ros-melodic-xgc-wheeltec-lslidar package separately.
+ownership:
+  paths:
+  - /opt/ros/melodic/share/turn_on_wheeltec_robot
+  - /opt/ros/melodic/lib/turn_on_wheeltec_robot/wheeltec_robot_node
+  - /opt/ros/melodic/share/wheeltec_onboard_autostart
+  - /opt/ros/melodic/share/wheeltec_onboard
+  - /opt/ros/melodic/share/lslidar_driver
+  - /opt/ros/melodic/lib/lslidar_driver/lslidar_driver_node
+  - /opt/ros/melodic/lib/liblslidar_driver.so
+  - /opt/ros/melodic/lib/liblslidar_input.so
+  - /opt/ros/melodic/lib/liblslidar_serial.so
+  - /opt/ros/melodic/share/lslidar_msgs
+  - /opt/ros/melodic/include/lslidar_driver
+  - /opt/ros/melodic/include/lslidar_msgs
+  - /opt/ros/melodic/lib/python2.7/dist-packages/lslidar_msgs
+  - /opt/ros/melodic/lib/pkgconfig/lslidar_driver.pc
+  - /opt/ros/melodic/lib/pkgconfig/lslidar_msgs.pc
+release:
+  apt_versions:
+    bionic: 0.2.0-5
+  ci_workflow: ci.yml
+  dependency_policy:
+    xgc-chassis-hold: verify
+    xgc-swarm-ros-bridge: verify
+  ref: main
+  repository: XGroundControl/xgc-robot-wheeltec
+  requires:
+  - xgc-chassis-hold
+  workflow: release.yml

@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>turn_on_wheeltec_robot</name>
+  <version>0.1.0</version>
+  <description>XGC2 packaging and supported chassis launch for the Wheeltec ROS 1 serial driver.</description>
+
+  <maintainer email="apt@xgroundcontrol.com">XGroundControl Maintainers</maintainer>
+  <license>BSD-2-Clause</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <build_depend version_gte="0.2.0">libxgc-chassis-hold-dev</build_depend>
+  <exec_depend version_gte="0.2.0">libxgc-chassis-hold2</exec_depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>roscpp</depend>
+  <depend>serial</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf</depend>
+
+  <exec_depend>roslaunch</exec_depend>
+</package>
