@@ -88,12 +88,12 @@ jobs:
             distribution: bionic
             arch: amd64
             runner: ubuntu-24.04
-            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-bionic-full-melodic:1.0.1@sha256:837390ae5df7c98c7bbead516da9c88e9974bad72a8fc672237346bb0444c9cf
+            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-bionic-full-melodic:1.0.3@sha256:eb4e25b8ed38d0122e0c3a3201deeb277f5e9feb5ded01fe534eecdc4a337d25
           - name: arm64-bionic-melodic
             distribution: bionic
             arch: arm64
             runner: ubuntu-24.04-arm
-            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-bionic-full-melodic:1.0.1@sha256:837390ae5df7c98c7bbead516da9c88e9974bad72a8fc672237346bb0444c9cf
+            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-bionic-full-melodic:1.0.3@sha256:eb4e25b8ed38d0122e0c3a3201deeb277f5e9feb5ded01fe534eecdc4a337d25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
